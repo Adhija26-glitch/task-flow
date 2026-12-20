@@ -209,5 +209,5 @@ Screenshots
 
 Demo video
 
-2-minute walkthrough: 
+2-minute walkthrough: https://drive.google.com/file/d/19Enx59GcRCIsMuA8znmetMBBEjYNMs0j/view
 The video shows: logging in as a reporter and reporting a bug, logging in as the admin and assigning it, resolving it as the developer, adding a comment, and the dashboard counts changing.
