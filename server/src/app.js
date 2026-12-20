@@ -1,7 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
-const projectRoutes = require('./routes/projectRoutes'); // 1. Add this require near the top
+const projectRoutes = require('./routes/projectRoutes');
+const bugRoutes = require('./routes/bugRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -13,15 +14,13 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Routes section:
 app.use('/api/auth', authRoutes);
-app.use('/api/projects', projectRoutes); // 2. Add this right after authRoutes, BEFORE 404
+app.use('/api/projects', projectRoutes);
+app.use('/api/bugs', bugRoutes);
 
-// 404 handler (must come AFTER all valid routes)
 app.use((req, res) => {
   res.status(404).json({ message: 'Route not found' });
 });
-
 
 app.use(errorHandler);
 
