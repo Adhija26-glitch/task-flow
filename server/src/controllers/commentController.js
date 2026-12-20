@@ -3,10 +3,10 @@ const Bug = require('../models/Bug');
 const Project = require('../models/Project');
 
 const canAccessBug = async (bug, user) => {
-  if (user.role === 'admin') return true;
+  if (user.role?.toLowerCase() === 'admin') return true;
   const project = await Project.findById(bug.project);
   if (!project) return false;
-  if (project.owner.equals(user._id)) return true;
+  if (project.owner && project.owner.equals(user._id)) return true;
   return (project.members || []).some((m) => m.equals(user._id));
 };
 
@@ -55,7 +55,7 @@ const deleteComment = async (req, res) => {
   }
 
   const isAuthor = comment.author.equals(req.user._id);
-  if (req.user.role !== 'admin' && !isAuthor) {
+  if (req.user.role?.toLowerCase() !== 'admin' && !isAuthor) {
     return res.status(403).json({ message: 'Only author or admin can delete comment' });
   }
 

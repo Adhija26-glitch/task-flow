@@ -3,7 +3,7 @@ const Bug = require('../models/Bug');
 
 const getDashboardSummary = async (req, res) => {
   const projectFilter =
-    req.user.role === 'admin'
+    req.user.role?.toLowerCase() === 'admin'
       ? {}
       : { $or: [{ owner: req.user._id }, { members: req.user._id }] };
 
@@ -11,7 +11,7 @@ const getDashboardSummary = async (req, res) => {
   const projectIds = projects.map((p) => p._id);
 
   const bugFilter =
-    req.user.role === 'admin' ? {} : { project: { $in: projectIds } };
+    req.user.role?.toLowerCase() === 'admin' ? {} : { project: { $in: projectIds } };
 
   const bugs = await Bug.find(bugFilter).select('status priority');
 

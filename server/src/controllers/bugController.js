@@ -3,9 +3,10 @@ const Project = require('../models/Project');
 const Comment = require('../models/Comment');
 
 const canAccessProject = (project, user) => {
-  if (user.role === 'admin') return true;
-  const ownerId = project.owner._id ? project.owner._id : project.owner;
-  if (ownerId.equals(user._id)) return true;
+  if (user.role?.toLowerCase() === 'admin') return true;
+  if (!project) return false;
+  const ownerId = project.owner?._id || project.owner;
+  if (ownerId && ownerId.equals(user._id)) return true;
   return (project.members || []).some((m) => {
     const memberId = m._id ? m._id : m;
     return memberId.equals(user._id);
@@ -13,7 +14,7 @@ const canAccessProject = (project, user) => {
 };
 
 const createBug = async (req, res) => {
-  const { title, description, project: projectId, assignee, priority, status } = req.body;
+  const { title, description, project: projectId, priority } = req.body;
   const project = await Project.findById(projectId);
   if (!project) {
     return res.status(404).json({ message: 'Project not found' });
@@ -27,9 +28,9 @@ const createBug = async (req, res) => {
     description,
     project: projectId,
     reporter: req.user._id,
-    assignee: assignee || null,
+    assignee: null,
     priority: priority || 'medium',
-    status: status || 'open',
+    status: 'open',
   });
 
   const populated = await bug.populate([
@@ -69,7 +70,11 @@ const getBugs = async (req, res) => {
   }
 
   const bugs = await Bug.find(filter)
-    .populate('project', 'name status')
+    .populate({
+      path: 'project',
+      select: 'name status members',
+      populate: { path: 'members', select: 'name email role' },
+    })
     .populate('reporter', 'name email role')
     .populate('assignee', 'name email role')
     .sort({ createdAt: -1 });
@@ -99,16 +104,30 @@ const updateBug = async (req, res) => {
     return res.status(403).json({ message: 'Access denied' });
   }
 
-  const isReporter = bug.reporter.equals(req.user._id);
-  const isAssignee = bug.assignee && bug.assignee.equals(req.user._id);
-  const isOwner = bug.project.owner.equals(req.user._id);
-  const isPrivileged = req.user.role === 'admin' || req.user.role === 'developer' || isOwner;
+  const { title, description, assignee, priority, status } = req.body;
+  const role = req.user.role?.toLowerCase();
+  const isAdmin = role === 'admin';
+  const isAssignedDeveloper = role === 'developer' &&
+    bug.assignee?.equals(req.user._id);
+  const isReporter = role === 'reporter' &&
+    bug.reporter.equals(req.user._id);
 
-  if (!isPrivileged && !isReporter && !isAssignee) {
+  if (assignee !== undefined && !isAdmin) {
+    return res.status(403).json({ message: 'Only admins can assign bugs' });
+  }
+  if (status !== undefined && !isAdmin && !isAssignedDeveloper) {
+    return res.status(403).json({ message: 'Only the assigned developer or an admin can change status' });
+  }
+  if (!isAdmin && !isAssignedDeveloper && !isReporter) {
     return res.status(403).json({ message: 'Not allowed to update this bug' });
   }
-
-  const { title, description, assignee, priority, status } = req.body;
+  if (isAssignedDeveloper && (title !== undefined || description !== undefined ||
+      assignee !== undefined || priority !== undefined)) {
+    return res.status(403).json({ message: 'Assigned developers can only change bug status' });
+  }
+  if (isReporter && (assignee !== undefined || status !== undefined)) {
+    return res.status(403).json({ message: 'Reporters cannot assign bugs or change status' });
+  }
   if (title !== undefined) bug.title = title;
   if (description !== undefined) bug.description = description;
   if (assignee !== undefined) bug.assignee = assignee;
@@ -129,9 +148,9 @@ const deleteBug = async (req, res) => {
   if (!bug) {
     return res.status(404).json({ message: 'Bug not found' });
   }
-  const isOwner = bug.project.owner.equals(req.user._id);
+  const isOwner = bug.project?.owner?.equals(req.user._id);
   const isReporter = bug.reporter.equals(req.user._id);
-  if (req.user.role !== 'admin' && !isOwner && !isReporter) {
+  if (req.user.role?.toLowerCase() !== 'admin' && !isOwner && !isReporter) {
     return res.status(403).json({ message: 'Access denied' });
   }
 

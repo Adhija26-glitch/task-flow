@@ -2,6 +2,7 @@ const { Router } = require('express');
 const { check } = require('express-validator');
 const validate = require('../middleware/validate');
 const { protect } = require('../middleware/auth');
+const { authorize } = require('../middleware/roles');
 const {
   createProject,
   getProjects,
@@ -23,6 +24,7 @@ router
       check('status').optional().isIn(['active', 'completed', 'archived']),
     ],
     validate,
+    authorize('admin'),
     createProject
   )
   .get(getProjects);

@@ -16,7 +16,7 @@ const createProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
   const filter =
-    req.user.role === 'admin'
+    req.user.role?.toLowerCase() === 'admin'
       ? {}
       : { $or: [{ owner: req.user._id }, { members: req.user._id }] };
   const projects = await Project.find(filter)
@@ -34,9 +34,9 @@ const getProjectById = async (req, res) => {
     return res.status(404).json({ message: 'Project not found' });
   }
   const isMember =
-    project.owner._id.equals(req.user._id) ||
+    project.owner?._id?.equals(req.user._id) ||
     project.members.some((m) => m._id.equals(req.user._id));
-  if (req.user.role !== 'admin' && !isMember) {
+  if (req.user.role?.toLowerCase() !== 'admin' && !isMember) {
     return res.status(403).json({ message: 'Access denied' });
   }
   res.json(project);
@@ -47,7 +47,7 @@ const updateProject = async (req, res) => {
   if (!project) {
     return res.status(404).json({ message: 'Project not found' });
   }
-  if (req.user.role !== 'admin' && !project.owner.equals(req.user._id)) {
+  if (req.user.role?.toLowerCase() !== 'admin' && !project.owner?.equals(req.user._id)) {
     return res.status(403).json({ message: 'Only project owner or admin can update' });
   }
   const { name, description, members, status } = req.body;
@@ -64,7 +64,7 @@ const deleteProject = async (req, res) => {
   if (!project) {
     return res.status(404).json({ message: 'Project not found' });
   }
-  if (req.user.role !== 'admin' && !project.owner.equals(req.user._id)) {
+  if (req.user.role?.toLowerCase() !== 'admin' && !project.owner?.equals(req.user._id)) {
     return res.status(403).json({ message: 'Only project owner or admin can delete' });
   }
   const bugs = await Bug.find({ project: project._id }).select('_id');

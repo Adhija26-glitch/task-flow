@@ -1,6 +1,7 @@
 function authorize(...roles) {
   return function (req, res, next) {
-    if (!req.user || !roles.includes(req.user.role)) {
+    const role = req.user?.role?.toLowerCase();
+    if (!role || !roles.some((allowedRole) => allowedRole.toLowerCase() === role)) {
       return res.status(403).json({ message: 'Forbidden: insufficient permissions' });
     }
     next();
